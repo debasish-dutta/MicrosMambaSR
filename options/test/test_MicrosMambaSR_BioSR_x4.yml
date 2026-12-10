@@ -1,0 +1,161 @@
+# BioSR x4 release evaluation: generate LQ by bicubically downsampling SIM GT.
+# Run from the release repository root. Adjust checkpoint and dataset paths if needed.
+name: MicrosMambaSR_BioSR_x4_test
+model_type: SRModel
+scale: 4
+num_gpu: auto
+manual_seed: 777
+
+dist_params:
+  backend: nccl
+  port: 29500
+
+network_g:
+  type: MicrosMambaSR
+  num_in_ch: 1
+  num_out_ch: 1
+  num_feat: 64
+  num_blocks: 6
+  upscale: 4
+  d_state: 16
+  d_conv: 4
+  expand: 2
+  min_signal_gate: 0.1
+  use_domain_condition: false
+  domain_id: 0
+  img_range: 1.0
+
+path:
+  pretrain_network_g: pretrained_models/biosr_x4_net_g_50000.pth
+  param_key_g: params_ema
+  strict_load_g: true
+  resume_state: null
+
+datasets:
+  test_ccps:
+    name: BioSR_CCPs_x4_test
+    type: BioSRH5Dataset
+    phase: test
+    dataroot: datasets/BioSR/test/CCPs
+    input_key: wf
+    gt_key: gt
+    norm: percentile
+    scale: 4
+    resize_gt_to_scale: false
+    synthetic_lq_from_gt: true
+    recursive: true
+    allow_order_pairing: false
+    max_samples: null
+    use_augment: false
+    use_shuffle: false
+    num_worker_per_gpu: 1
+    batch_size_per_gpu: 1
+
+  test_er:
+    name: BioSR_ER_x4_test
+    type: BioSRH5Dataset
+    phase: test
+    dataroot: datasets/BioSR/test/ER
+    input_key: wf
+    gt_key: gt
+    norm: percentile
+    scale: 4
+    resize_gt_to_scale: false
+    synthetic_lq_from_gt: true
+    recursive: true
+    allow_order_pairing: false
+    max_samples: null
+    use_augment: false
+    use_shuffle: false
+    num_worker_per_gpu: 1
+    batch_size_per_gpu: 1
+
+  test_f_actin:
+    name: BioSR_F-actin_x4_test
+    type: BioSRH5Dataset
+    phase: test
+    dataroot: datasets/BioSR/test/F-actin
+    input_key: wf
+    gt_key: gt
+    norm: percentile
+    scale: 4
+    resize_gt_to_scale: false
+    synthetic_lq_from_gt: true
+    recursive: true
+    allow_order_pairing: false
+    max_samples: null
+    use_augment: false
+    use_shuffle: false
+    num_worker_per_gpu: 1
+    batch_size_per_gpu: 1
+
+  test_f_actin_nonlinear:
+    name: BioSR_F-actin-Nonlinear_x4_test
+    type: BioSRH5Dataset
+    phase: test
+    dataroot: datasets/BioSR/test/F-actin_Nonlinear
+    input_key: wf
+    gt_key: gt
+    norm: percentile
+    scale: 4
+    resize_gt_to_scale: false
+    synthetic_lq_from_gt: true
+    recursive: true
+    allow_order_pairing: false
+    max_samples: null
+    use_augment: false
+    use_shuffle: false
+    num_worker_per_gpu: 1
+    batch_size_per_gpu: 1
+
+  test_microtubules:
+    name: BioSR_Microtubules_x4_test
+    type: BioSRH5Dataset
+    phase: test
+    dataroot: datasets/BioSR/test/Microtubules
+    input_key: wf
+    gt_key: gt
+    norm: percentile
+    scale: 4
+    resize_gt_to_scale: false
+    synthetic_lq_from_gt: true
+    recursive: true
+    allow_order_pairing: false
+    max_samples: null
+    use_augment: false
+    use_shuffle: false
+    num_worker_per_gpu: 1
+    batch_size_per_gpu: 1
+
+val:
+  save_img: false
+  suffix: null
+  metrics:
+    psnr:
+      type: calculate_psnr
+      crop_border: 2
+      test_y_channel: false
+      better: higher
+    ssim:
+      type: calculate_ssim
+      crop_border: 2
+      test_y_channel: false
+      better: higher
+    rmse:
+      type: calculate_rmse
+      crop_border: 2
+      better: lower
+    lpips:
+      type: calculate_microscopy_lpips
+      crop_border: 2
+      input_order: HWC
+      backbone: alex
+      device: cuda
+      bgr2rgb: true
+      better: lower
+
+logger:
+  print_freq: 100
+  save_checkpoint_freq: 100000
+  use_tb_logger: false
+  use_tqdm: true

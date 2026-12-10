@@ -1,0 +1,85 @@
+# SR-CACO-2 x4: evaluate acquired LR patches in hr_div_4 against hr_div_1.
+# Use the original test split manifests and the corresponding A2 EMA checkpoint.
+name: MicrosMambaSR_CACO2_x4_test
+model_type: SRModel
+scale: 4
+gt_size: 256
+num_gpu: auto
+manual_seed: 777
+
+dist_params:
+  backend: nccl
+  port: 29500
+
+network_g:
+  type: MicrosMambaSR
+  num_in_ch: 1
+  num_out_ch: 1
+  num_feat: 64
+  num_blocks: 6
+  upscale: 4
+  d_state: 16
+  d_conv: 4
+  expand: 2
+  min_signal_gate: 0.1
+  use_domain_condition: false
+  domain_id: 0
+  img_range: 1.0
+
+path:
+  pretrain_network_g: pretrained_models/srcaco2_x4_net_g_50000.pth
+  param_key_g: params_ema
+  strict_load_g: true
+  resume_state: null
+
+datasets:
+  test:
+    name: SRCACO2_full_x4_test
+    type: Caco2Dataset
+    phase: test
+    data_root: datasets/caco2
+    splits_root: datasets/srcaco2_folds
+    scale: 4
+    cell: all
+    out_size: 512
+    gt_size: 256
+    split_percent: null
+    split_seed: 777
+    max_samples: null
+    use_augment: false
+    use_shuffle: false
+    num_worker_per_gpu: 1
+    batch_size_per_gpu: 1
+
+val:
+  save_img: false
+  suffix: null
+  metrics:
+    psnr:
+      type: calculate_psnr
+      crop_border: 2
+      test_y_channel: false
+      better: higher
+    ssim:
+      type: calculate_ssim
+      crop_border: 2
+      test_y_channel: false
+      better: higher
+    rmse:
+      type: calculate_rmse
+      crop_border: 2
+      better: lower
+    lpips:
+      type: calculate_microscopy_lpips
+      crop_border: 2
+      input_order: HWC
+      backbone: alex
+      device: cuda
+      bgr2rgb: true
+      better: lower
+
+logger:
+  print_freq: 100
+  save_checkpoint_freq: 10000
+  use_tb_logger: false
+  use_tqdm: true

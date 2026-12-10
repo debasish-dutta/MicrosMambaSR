@@ -1,0 +1,165 @@
+# MicrosMambaSR A2 — SRCACO2 x2
+# Scratch training with L1 + SSIM loss.
+
+name: MicrosMambaSR_SRCACO2_x2_L1SSIM_scratch_50k
+
+model_type: SRModel
+scale: 2
+num_gpu: 1
+manual_seed: 777
+
+dist_params:
+  backend: nccl
+  port: 29500
+
+network_g:
+  type: MicrosMambaSR
+  num_in_ch: 1
+  num_out_ch: 1
+  num_feat: 64
+  num_blocks: 6
+  upscale: 2
+  d_state: 16
+  d_conv: 4
+  expand: 2
+  min_signal_gate: 0.1
+  use_domain_condition: false
+  domain_id: 0
+  img_range: 1.0
+
+path:
+  # Scratch training: do not load an existing model.
+  pretrain_network_g: null
+  param_key_g: params_ema
+  strict_load_g: true
+  resume_state: null
+
+train:
+  ema_decay: 0.999
+
+  optim_g:
+    type: Adam
+    lr: 1.0e-4
+    weight_decay: 0
+    betas: [0.9, 0.99]
+
+  scheduler:
+    type: CosineAnnealingRestartLR
+    periods: [50000]
+    restart_weights: [1]
+    eta_min: 1.0e-7
+
+  total_iter: 50000
+  warmup_iter: -1
+
+  pixel_opt:
+    type: L1SSIMLoss
+    loss_weight: 1.0
+    l1_weight: 1.0
+    ssim_weight: 0.1
+    reduction: mean
+    window_size: 11
+    data_range: 1.0
+
+val:
+  val_freq: 50000
+  save_img: true
+
+  metrics:
+    psnr:
+      type: calculate_psnr
+      crop_border: 2
+      test_y_channel: false
+      better: higher
+
+    ssim:
+      type: calculate_ssim
+      crop_border: 2
+      test_y_channel: false
+      better: higher
+
+    rmse:
+      type: calculate_rmse
+      crop_border: 2
+      better: lower
+
+    lpips:
+      type: calculate_microscopy_lpips
+      crop_border: 2
+      input_order: HWC
+      backbone: alex
+      device: cuda
+      bgr2rgb: true
+      better: lower
+
+logger:
+  print_freq: 100
+  save_checkpoint_freq: 10000
+  use_tb_logger: true
+  use_tqdm: true
+
+datasets:
+  train:
+    name: SRCACO2_full_x2_train
+    type: Caco2Dataset
+    phase: train
+    data_root: datasets/Caco2
+    splits_root: datasets/srcaco2_folds
+
+    scale: 2
+    cell: all
+    out_size: 512
+    gt_size: 128
+
+    split_percent: null
+    split_seed: 777
+    max_samples: null
+
+    use_augment: true
+    use_shuffle: true
+    num_worker_per_gpu: 2
+    batch_size_per_gpu: 1
+    dataset_enlarge_ratio: 1
+    prefetch_mode: null
+
+  val:
+    name: SRCACO2_full_x2_val
+    type: Caco2Dataset
+    phase: val
+    data_root: datasets/Caco2
+    splits_root: datasets/srcaco2_folds
+
+    scale: 2
+    cell: all
+    out_size: 512
+    gt_size: 256
+
+    split_percent: null
+    split_seed: 777
+    max_samples: null
+
+    use_augment: false
+    use_shuffle: false
+    num_worker_per_gpu: 1
+    batch_size_per_gpu: 1
+
+  test:
+    name: SRCACO2_full_x2_test
+    type: Caco2Dataset
+    phase: test
+    data_root: datasets/Caco2
+    splits_root: datasets/srcaco2_folds
+
+    scale: 2
+    cell: all
+    out_size: 512
+    gt_size: 256
+
+    split_percent: null
+    split_seed: 777
+    max_samples: null
+
+    use_augment: false
+    use_shuffle: false
+    num_worker_per_gpu: 1
+    batch_size_per_gpu: 1

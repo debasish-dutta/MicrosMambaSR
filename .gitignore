@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.pth
+*.pt
+*.state
+*.log
+/datasets/BioSR/
+/datasets/Caco2/
+/experiments/
+/results/
+/tb_logger/
